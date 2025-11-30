@@ -1,0 +1,51 @@
+name: Documentation CI
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        pip install mkdocs mkdocs-material markdown-link-check
+
+    - name: Lint Markdown files
+      run: |
+        markdown-link-check -q **/*.md
+
+    - name: Build Documentation Site
+      run: |
+        mkdocs build --strict
+
+    - name: Governance Check
+      run: |
+        if ! grep -q "Restricted Mode" docs/governance/publishing_gate.md; then
+          echo "Governance publishing gate rules missing!"
+          exit 1
+        fi
+        if ! grep -q "Risk Budget" docs/governance/risk_budget.md; then
+          echo "Risk budget playbook missing!"
+          exit 1
+        fi
+
+    - name: Ensure Index Updated
+      run: |
+        if ! grep -q "Governance Overview" docs/index.md; then
+          echo "Documentation index not updated!"
+          exit 1
+        fi
+ 
